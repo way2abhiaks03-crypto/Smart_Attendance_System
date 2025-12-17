@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1200px;
+        }
+        .video-container {
+            flex: 2;
+            min-width: 300px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+        .attendance-container {
+            flex: 1;
+            min-width: 300px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            color: #555;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .status-present {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Smart Attendance System</h1>
+    <div class="container">
+        
+        <div class="video-container">
+            <!-- Video feed is initially hidden/empty -->
+            <img id="video-feed" src="" alt="Camera Feed" style="display:none; width: 100%; max-width: 640px; border: 2px solid #333;">
+            <div id="placeholder" style="width: 100%; max-width: 640px; height: 480px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; border: 2px dashed #ccc;">
+                <p>Camera is OFF</p>
+            </div>
+
+            <div class="controls" style="margin-top: 20px;">
+                <button id="toggle-camera-btn" onclick="toggleCamera()" style="padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 5px;">
+                    Mark Attendance (Open Camera)
+                </button>
+            </div>
+        </div>
+
+        <div class="attendance-container">
+            <h2>Attendance Log</h2>
+            <table id="attendance-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Time</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-body">
+                    <!-- Rows will be added here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const videoFeed = document.getElementById('video-feed');
+        const placeholder = document.getElementById('placeholder');
+        const toggleBtn = document.getElementById('toggle-camera-btn');
+        let isCameraOn = false;
+        let attendanceInterval;
+
+        function toggleCamera() {
+            if (!isCameraOn) {
+                // Turn ON
+                videoFeed.src = "/video_feed";
+                videoFeed.style.display = 'block';
+                placeholder.style.display = 'none';
+                toggleBtn.textContent = "Stop Camera";
+                toggleBtn.style.backgroundColor = "#dc3545"; // Red
+                isCameraOn = true;
+                
+                // Start checking for attendance
+                startAttendanceCheck();
+            } else {
+                // Turn OFF
+                videoFeed.src = "";
+                videoFeed.style.display = 'none';
+                placeholder.style.display = 'flex';
+                toggleBtn.textContent = "Mark Attendance (Open Camera)";
+                toggleBtn.style.backgroundColor = "#007bff"; // Blue
+                isCameraOn = false;
+                
+                // Stop checking
+                if (attendanceInterval) clearInterval(attendanceInterval);
+            }
+        }
+
+        function startAttendanceCheck() {
+            if (attendanceInterval) clearInterval(attendanceInterval);
+            attendanceInterval = setInterval(fetchAttendance, 2000);
+        }
+
+        async function fetchAttendance() {
+            try {
+                const response = await fetch('/attendance');
+                const data = await response.json();
+                const tbody = document.getElementById('attendance-body');
+                
+                // Clear existing rows
+                tbody.innerHTML = '';
+
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row.name}</td>
+                        <td>${row.time}</td>
+                        <td>${row.date}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error('Error fetching attendance:', error);
+            }
+        }
+
+        // Initial fetch
+        fetchAttendance();
+    </script>
+</body>
+</html>
